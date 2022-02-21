@@ -87,11 +87,6 @@ export function getStrategy(ns, node) {
 
 /** @param {NS} ns **/
 export function getPotentialTargets(ns, compareField = "revYield") {
-	var networkNodes = getNetworkNodes(ns);
-	var hackableNodes = networkNodes.filter(node => {
-		return canHack(ns, node) && canPenetrate(ns, node, cracks) && !node.includes("pserv")
-	});
-
 	const cracks = {
 		"BruteSSH.exe": ns.brutessh,
 		"FTPCrack.exe": ns.ftpcrack,
@@ -99,6 +94,11 @@ export function getPotentialTargets(ns, compareField = "revYield") {
 		"HTTPWorm.exe": ns.httpworm,
 		"SQLInject.exe": ns.sqlinject
 	};
+
+	var networkNodes = getNetworkNodes(ns);
+	var hackableNodes = networkNodes.filter(node => {
+		return canHack(ns, node) && canPenetrate(ns, node, cracks) && !node.includes("pserv")
+	});
 
 	// Prepare the servers to have root access
 	for (var serv of hackableNodes) {
