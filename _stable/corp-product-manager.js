@@ -8,16 +8,27 @@ export async function main(ns) {
 		throw new Error("Production budget not defined.");
 	}
 
-	const MAX_PRODUCTS = 3;
-    const DEMAND_THRESHOLD = 0.2;
-	const DEFAULT_CITY = "Sector-12";
+	const corp = eval("ns.corporation");
 
 	const researchNames = {
 		marketTA1: 'Market-TA.I',
-		marketTA2: 'Market-TA.II'
+		marketTA2: 'Market-TA.II',
+		capacity1: 'uPgrade: Capacity.I',
+		capacity2: 'uPgrade: Capacity.II'
 	}
 
-	const corp = eval("ns.corporation");
+	const DEFAULT_MAX_PRODUCTS = 3;
+	const DEFAULT_CITY = "Sector-12";
+
+	const getMaxProducts = (divisionName) => {
+		if (corp.hasResearched(divisionName, researchNames.capacity2)) {
+			return 5;
+		}
+		if (corp.hasResearched(divisionName, researchNames.capacity1)) {
+			return 4;
+		}
+		return DEFAULT_MAX_PRODUCTS;
+	}
 
 	const getProducts = (division) => {
 		const divisionName = division.name;
@@ -46,25 +57,12 @@ export async function main(ns) {
 	const isDevelopingProduct = (products) =>
 		products.some(prod => Math.round(prod.developmentProgress) < 100);
 
-	const shouldDevelopProduct = (products) =>
-		products.length < MAX_PRODUCTS ||
+	const shouldDevelopProduct = (products, maxProducts) =>
+		products.length < maxProducts ||
 		products.some(prod => {
 			const pDemand = prod.demand;
 			const pComp = prod.competition;
-
-			// demand higher the competition
-			if (pDemand > pComp) {
-				return false;
-			}
-
-			const diff = Math.abs(pDemand - pComp);
-
-			// difference between competition and demand is less than 20% of demand
-			if (diff < (pDemand * DEMAND_THRESHOLD)) {
-				return false;
-			}
-
-			return true;
+			return pDemand < pComp;
 		})
 
 	const getProductToDiscontinue = (products) => {
@@ -96,7 +94,7 @@ export async function main(ns) {
 			}
 		}
 
-		return bestCity.city;
+		return bestCity?.city || DEFAULT_CITY;
 	}
 
 	const sellProduct = (divisionName, cityName, productName) => {
@@ -126,16 +124,16 @@ export async function main(ns) {
 		sellProduct(divisionName, DEFAULT_CITY, productName);
 	}
 
-	const developProduct = (division, products) => {
+	const developProduct = (division, products, maxProducts) => {
 		const budget = prodBudget / 2;
 
-		if (products.length === MAX_PRODUCTS) {
+		if (products.length === maxProducts) {
 			const lamestProduct = getProductToDiscontinue(products);
 			const bestCity = getMostProductiveCity(lamestProduct);
 			ns.print(`WARN\t${division.name}: Refining ${lamestProduct.name} @ ${bestCity}`);
 			refineProduct(division, bestCity, lamestProduct, budget, budget);
 		} else {
-			const productName = `prod-${products.length}`;
+			const productName = `prod-${Date.now()}`;
 			ns.print(`INFO\t${division.name}: Developing ${productName} @ ${DEFAULT_CITY}`);
 			createProduct(division, productName, budget, budget);
 		}
@@ -147,7 +145,6 @@ export async function main(ns) {
 
 	while (true) {
 		const business = corp.getCorporation();
-
 		for (const div of business.divisions) {
 			const products = getProducts(div);
 			if (isDevelopingProduct(products)) {
@@ -155,13 +152,14 @@ export async function main(ns) {
 				continue;
 			}
 
-			if (canDevelopProduct(business) && shouldDevelopProduct(products)) {
-				developProduct(div, products);
+			const maxProducts = getMaxProducts(div.name);
+
+			if (canDevelopProduct(business) && shouldDevelopProduct(products, maxProducts)) {
+				developProduct(div, products, maxProducts);
 			}
 
 			ns.print(`SUCCESS\t${div.name}: All products are generating money`);
 		}
 		await ns.sleep(interval);
 	}
-
 }

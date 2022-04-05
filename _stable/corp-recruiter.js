@@ -14,11 +14,24 @@ export async function main(ns) {
 	const cityName = ns.args[1];
 	const reqEmployees = ns.args[2] || MIN_EMPLOYEES;
 
+	const flags = ns.flags([
+		['research', false]
+	]);
+
 	const corp = eval("ns.corporation");
 	const office = corp.getOffice(divisionName, cityName);
 	const reqSize = Math.max(office.size, reqEmployees);
 
 	const getJobDistribution = (officeSize) => {
+		if (flags.research) {
+			return {
+				[JOB_TYPE.operations]: 0,
+				[JOB_TYPE.engineer]: 0,
+				[JOB_TYPE.management]: 0,
+				[JOB_TYPE.business]: 0,
+				[JOB_TYPE.development]: 1,
+			}
+		}
 		if (officeSize >= 10 && officeSize < 100) {
 			return {
 				[JOB_TYPE.operations]: 0.5,
@@ -28,7 +41,7 @@ export async function main(ns) {
 		} else {
 			return {
 				[JOB_TYPE.operations]: 0.55,
-				[JOB_TYPE.engineer]: 0.20,
+				[JOB_TYPE.engineer]: 0.2,
 				[JOB_TYPE.management]: 0.1,
 				[JOB_TYPE.business]: 0.05,
 				[JOB_TYPE.development]: 0.1,
