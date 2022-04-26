@@ -99,7 +99,7 @@ export async function main(ns) {
 			await ns.sleep(1000); // wait until we have enough money
 		}
         corp.upgradeOfficeSize(divisionName, cityName, sizeToBuy);
-		hireEmployees(sizeToBuy);
+		hireEmployees(reqEmployees);
 	}
 
 	if (office.size != reqSize) {
